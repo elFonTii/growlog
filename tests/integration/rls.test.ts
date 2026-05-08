@@ -51,8 +51,11 @@ describe("RLS isolation", () => {
   })
 
   afterAll(async () => {
-    await admin.auth.admin.deleteUser(userA.userId)
-    await admin.auth.admin.deleteUser(userB.userId)
+    try {
+      await admin.auth.admin.deleteUser(userA.userId)
+    } finally {
+      await admin.auth.admin.deleteUser(userB.userId)
+    }
   })
 
   it("user B cannot SELECT user A's plant", async () => {
@@ -88,5 +91,73 @@ describe("RLS isolation", () => {
 
     const { data: stillThere } = await admin.from("plants").select("id").eq("id", plantA_id)
     expect(stillThere).toHaveLength(1)
+  })
+})
+
+describe("cross-tenant FK isolation", () => {
+  let userA: { userId: string; client: SupabaseClient }
+  let userB: { userId: string; client: SupabaseClient }
+  let plantA_id: string
+  let logA_id: string
+
+  beforeAll(async () => {
+    const stamp = Date.now()
+    userA = await makeUser(`xta-${stamp}@example.test`)
+    userB = await makeUser(`xtb-${stamp}@example.test`)
+
+    const { data: plant, error: plantErr } = await userA.client
+      .from("plants")
+      .insert({
+        user_id: userA.userId,
+        name: "A's Plant",
+        genetic: "OG",
+        pot_size: "7L",
+        origin: "seed",
+      })
+      .select()
+      .single()
+    if (plantErr) throw plantErr
+    plantA_id = plant.id
+
+    const { data: log, error: logErr } = await userA.client
+      .from("daily_logs")
+      .insert({
+        plant_id: plantA_id,
+        user_id: userA.userId,
+        log_date: "2026-05-08",
+      })
+      .select()
+      .single()
+    if (logErr) throw logErr
+    logA_id = log.id
+  })
+
+  afterAll(async () => {
+    try {
+      await admin.auth.admin.deleteUser(userA.userId)
+    } finally {
+      await admin.auth.admin.deleteUser(userB.userId)
+    }
+  })
+
+  it("user B cannot INSERT a daily_log referencing user A's plant", async () => {
+    const { error } = await userB.client.from("daily_logs").insert({
+      plant_id: plantA_id,
+      user_id: userB.userId,
+      log_date: "2026-05-08",
+    })
+    expect(error).not.toBeNull()
+    expect(error?.message).toMatch(/row-level security|policy/i)
+  })
+
+  it("user B cannot INSERT a log_image referencing user A's plant or log", async () => {
+    const { error } = await userB.client.from("log_images").insert({
+      log_id: logA_id,
+      plant_id: plantA_id,
+      user_id: userB.userId,
+      storage_path: `${userB.userId}/spoof.webp`,
+    })
+    expect(error).not.toBeNull()
+    expect(error?.message).toMatch(/row-level security|policy/i)
   })
 })
