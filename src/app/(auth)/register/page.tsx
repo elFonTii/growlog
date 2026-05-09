@@ -23,12 +23,16 @@ export default function RegisterPage() {
   async function onSubmit(values: RegisterInput) {
     setServerError(null)
     const supabase = createClient()
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: values.email,
       password: values.password,
     })
     if (error) {
       setServerError(error.message)
+      return
+    }
+    if (!data.session) {
+      setServerError("No se pudo iniciar sesión automáticamente. Probá entrar manualmente.")
       return
     }
     router.push("/dashboard")
@@ -64,7 +68,7 @@ export default function RegisterPage() {
           <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>
         )}
       </div>
-      {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+      {serverError && <p role="alert" className="text-sm text-destructive">{serverError}</p>}
       <Button type="submit" className="w-full" disabled={isSubmitting}>
         {isSubmitting ? "Creando cuenta..." : "Crear cuenta"}
       </Button>
