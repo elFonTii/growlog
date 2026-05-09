@@ -75,14 +75,28 @@ describe("RLS isolation", () => {
     expect(error?.message).toMatch(/row-level security|policy/i)
   })
 
-  it("user B cannot UPDATE user A's plant", async () => {
-    const { data, error } = await userB.client
+  it("user B cannot UPDATE user A's plant (incl. growth_phase)", async () => {
+    const { data: nameAttempt } = await userB.client
       .from("plants")
       .update({ name: "Hacked" })
       .eq("id", plantA_id)
       .select()
-    expect(error).toBeNull()
-    expect(data).toEqual([])
+    expect(nameAttempt).toEqual([])
+
+    const { data: phaseAttempt } = await userB.client
+      .from("plants")
+      .update({ growth_phase: "flowering" })
+      .eq("id", plantA_id)
+      .select()
+    expect(phaseAttempt).toEqual([])
+
+    const { data: stillSeedling } = await admin
+      .from("plants")
+      .select("name, growth_phase")
+      .eq("id", plantA_id)
+      .single()
+    expect(stillSeedling?.name).toBe("A's Plant")
+    expect(stillSeedling?.growth_phase).toBe("seedling")
   })
 
   it("user B cannot DELETE user A's plant", async () => {
