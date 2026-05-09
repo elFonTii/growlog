@@ -76,6 +76,12 @@ export default async function PlantDetailPage({ params }: { params: { id: string
 
       <div className="flex flex-col gap-2">
         <AdvancePhaseButton plantId={plant.id} currentPhase={phase} />
+        <Button variant="ghost" render={<Link href={`/plants/${plant.id}/gallery`} />}>
+          Galería
+        </Button>
+        <Button variant="ghost" render={<Link href={`/plants/${plant.id}/images/new`} />}>
+          Foto
+        </Button>
         <Button variant="ghost" render={<Link href={`/plants/${plant.id}/edit`} />}>
           Editar
         </Button>
