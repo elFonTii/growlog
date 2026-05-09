@@ -174,4 +174,33 @@ describe("cross-tenant FK isolation", () => {
     expect(error).not.toBeNull()
     expect(error?.message).toMatch(/row-level security|policy/i)
   })
+
+  it("user B cannot SELECT user A's log_images rows", async () => {
+    const { data: imgRow, error: imgInsertErr } = await admin.from("log_images").insert({
+      log_id: logA_id,
+      plant_id: plantA_id,
+      user_id: userA.userId,
+      storage_path: `${userA.userId}/${plantA_id}/2026-05-08/seed.webp`,
+    }).select("id").single()
+    if (imgInsertErr) throw imgInsertErr
+
+    const { data } = await userB.client.from("log_images").select("*").eq("id", imgRow!.id)
+    expect(data).toEqual([])
+  })
+
+  it("user B cannot DELETE user A's log_images row", async () => {
+    const { data: imgRow, error: imgInsertErr } = await admin.from("log_images").insert({
+      log_id: logA_id,
+      plant_id: plantA_id,
+      user_id: userA.userId,
+      storage_path: `${userA.userId}/${plantA_id}/2026-05-08/del.webp`,
+    }).select("id").single()
+    if (imgInsertErr) throw imgInsertErr
+
+    const { data } = await userB.client.from("log_images").delete().eq("id", imgRow!.id).select()
+    expect(data).toEqual([])
+
+    const { data: stillThere } = await admin.from("log_images").select("id").eq("id", imgRow!.id)
+    expect(stillThere).toHaveLength(1)
+  })
 })
