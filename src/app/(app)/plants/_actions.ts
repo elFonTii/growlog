@@ -1,0 +1,109 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import { redirect } from "next/navigation"
+import { createClient } from "@/lib/supabase/server"
+import { plantCreateSchema, plantUpdateSchema } from "@/lib/schemas/plant.schema"
+import { nextPhase } from "@/lib/plants/phases"
+import type { GrowthPhase } from "@/lib/constants/phases"
+
+export type FormState = {
+  fieldErrors?: Record<string, string[] | undefined>
+  formError?: string
+} | null
+
+function parseForm(formData: FormData) {
+  return {
+    name: String(formData.get("name") ?? ""),
+    genetic: String(formData.get("genetic") ?? ""),
+    pot_size: String(formData.get("pot_size") ?? ""),
+    origin: String(formData.get("origin") ?? ""),
+    description: String(formData.get("description") ?? ""),
+    supplier: String(formData.get("supplier") ?? ""),
+  }
+}
+
+export async function createPlant(_prev: FormState, formData: FormData): Promise<FormState> {
+  const parsed = plantCreateSchema.safeParse(parseForm(formData))
+  if (!parsed.success) {
+    return { fieldErrors: parsed.error.flatten().fieldErrors }
+  }
+
+  const supabase = createClient()
+  const { data: userResult } = await supabase.auth.getUser()
+  if (!userResult.user) return { formError: "Sesión inválida" }
+
+  const { data, error } = await supabase
+    .from("plants")
+    .insert({
+      user_id: userResult.user.id,
+      name: parsed.data.name,
+      genetic: parsed.data.genetic,
+      pot_size: parsed.data.pot_size,
+      origin: parsed.data.origin,
+      description: parsed.data.description || null,
+      supplier: parsed.data.supplier || null,
+    })
+    .select("id")
+    .single()
+
+  if (error || !data) return { formError: error?.message ?? "Error al crear la planta" }
+
+  revalidatePath("/dashboard")
+  redirect(`/plants/${data.id}`)
+}
+
+export async function updatePlant(
+  plantId: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = plantUpdateSchema.safeParse(parseForm(formData))
+  if (!parsed.success) {
+    return { fieldErrors: parsed.error.flatten().fieldErrors }
+  }
+
+  const supabase = createClient()
+  const { error } = await supabase
+    .from("plants")
+    .update({
+      name: parsed.data.name,
+      genetic: parsed.data.genetic,
+      pot_size: parsed.data.pot_size,
+      origin: parsed.data.origin,
+      description: parsed.data.description || null,
+      supplier: parsed.data.supplier || null,
+    })
+    .eq("id", plantId)
+
+  if (error) return { formError: error.message }
+
+  revalidatePath("/dashboard")
+  revalidatePath(`/plants/${plantId}`)
+  redirect(`/plants/${plantId}`)
+}
+
+export async function advancePlantPhase(plantId: string): Promise<{ ok: boolean; error?: string }> {
+  const supabase = createClient()
+
+  const { data: plant, error: readErr } = await supabase
+    .from("plants")
+    .select("growth_phase")
+    .eq("id", plantId)
+    .single()
+  if (readErr || !plant) return { ok: false, error: "Planta no encontrada" }
+
+  const next = nextPhase(plant.growth_phase as GrowthPhase)
+  if (!next) return { ok: false, error: "La planta ya está en la fase final" }
+
+  const today = new Date().toISOString().slice(0, 10)
+  const { error: updErr } = await supabase
+    .from("plants")
+    .update({ growth_phase: next, phase_started_at: today })
+    .eq("id", plantId)
+  if (updErr) return { ok: false, error: updErr.message }
+
+  revalidatePath("/dashboard")
+  revalidatePath(`/plants/${plantId}`)
+  return { ok: true }
+}
