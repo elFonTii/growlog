@@ -13,6 +13,9 @@ export default defineConfig({
     exclude: ["tests/e2e/**", "node_modules/**"],
   },
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src") },
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+      "react-dom": path.resolve(__dirname, "./tests/mocks/react-dom.ts"),
+    },
   },
 })
