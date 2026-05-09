@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { plantCreateSchema, plantUpdateSchema } from "@/lib/schemas/plant.schema"
-import { recordImagesInputSchema } from "@/lib/schemas/log-image.schema"
+import { recordImagesInputSchema, deleteImageInputSchema } from "@/lib/schemas/log-image.schema"
 import { nextPhase } from "@/lib/plants/phases"
 import type { GrowthPhase } from "@/lib/constants/phases"
 
@@ -162,5 +162,30 @@ export async function recordImages(input: {
 
   revalidatePath("/dashboard")
   revalidatePath(`/plants/${plantId}/gallery`)
+  return { ok: true }
+}
+
+export async function deleteImage(input: { imageId: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const parsed = deleteImageInputSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: "Datos inválidos" }
+  const { imageId } = parsed.data
+
+  const supabase = createClient()
+
+  const { data: image, error: readErr } = await supabase
+    .from("log_images")
+    .select("storage_path, plant_id")
+    .eq("id", imageId)
+    .single()
+  if (readErr || !image) return { ok: false, error: "Imagen no encontrada" }
+
+  const { error: delErr } = await supabase.from("log_images").delete().eq("id", imageId)
+  if (delErr) return { ok: false, error: delErr.message }
+
+  // Best-effort storage removal; orphans are not user-visible.
+  await supabase.storage.from("grow-images").remove([image.storage_path])
+
+  revalidatePath("/dashboard")
+  revalidatePath(`/plants/${image.plant_id}/gallery`)
   return { ok: true }
 }
