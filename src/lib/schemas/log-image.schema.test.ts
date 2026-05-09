@@ -43,8 +43,8 @@ describe("recordImagesInputSchema", () => {
   })
 
   it("accepts an omitted caption", () => {
-    const { caption, ...withoutCaption } = valid
-    expect(recordImagesInputSchema.safeParse(withoutCaption).success).toBe(true)
+    const { plantId, date, paths } = valid
+    expect(recordImagesInputSchema.safeParse({ plantId, date, paths }).success).toBe(true)
   })
 })
 
