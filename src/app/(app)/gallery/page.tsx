@@ -15,13 +15,14 @@ export default async function GlobalGalleryPage({
 
   // Collect all dates that have any image across all plants
   const { data: dateRows } = await supabase
-    .from("log_images")
-    .select("daily_logs!inner(log_date)")
+    .from("daily_logs")
+    .select("log_date, log_images(id)")
 
   const datesWithImages = new Set<string>()
   for (const row of dateRows ?? []) {
-    const log = row.daily_logs as { log_date: string } | null
-    if (log?.log_date) datesWithImages.add(log.log_date)
+    if (Array.isArray(row.log_images) && row.log_images.length > 0) {
+      datesWithImages.add(row.log_date)
+    }
   }
 
   // Images for the selected date across all plants
@@ -35,11 +36,11 @@ export default async function GlobalGalleryPage({
   const allPaths = (dayRows ?? []).map((r) => r.storage_path)
   const signed = await signImagePaths(supabase, allPaths)
 
-  // Group images by plant
+  // Group images by plant, sorted alphabetically by plant name
   type PlantSection = { plantId: string; plantName: string; images: DayImage[] }
   const sectionsMap = new Map<string, PlantSection>()
   for (const row of dayRows ?? []) {
-    const plant = row.plants as { name: string } | null
+    const plant = Array.isArray(row.plants) ? row.plants[0] : (row.plants as { name: string } | null)
     if (!sectionsMap.has(row.plant_id)) {
       sectionsMap.set(row.plant_id, {
         plantId: row.plant_id,
@@ -54,7 +55,9 @@ export default async function GlobalGalleryPage({
       takenAt: row.taken_at,
     })
   }
-  const sections = Array.from(sectionsMap.values())
+  const sections = Array.from(sectionsMap.values()).sort((a, b) =>
+    a.plantName.localeCompare(b.plantName),
+  )
 
   return (
     <div className="space-y-6 animate-drift-in">
