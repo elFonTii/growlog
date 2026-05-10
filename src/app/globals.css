@@ -8,42 +8,131 @@
   .text-balance {
     text-wrap: balance;
   }
+  .font-display {
+    font-family: var(--font-display), ui-serif, Georgia, serif;
+    font-feature-settings: "ss01", "ss02";
+  }
+  .font-mono {
+    font-family: var(--font-mono), ui-monospace, "SFMono-Regular", monospace;
+  }
+  .label-cap {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .label-cap-sm {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 0.625rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .rule-dotted {
+    background-image: radial-gradient(circle, hsl(var(--border)) 1px, transparent 1.2px);
+    background-size: 6px 1px;
+    background-repeat: repeat-x;
+    background-position: 0 50%;
+  }
+  .rule-perf {
+    background-image: radial-gradient(circle, hsl(var(--muted-foreground) / 0.4) 1.2px, transparent 1.4px);
+    background-size: 8px 2px;
+    background-repeat: repeat-x;
+    background-position: 0 50%;
+  }
+  .bg-grain {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+  .bg-vignette {
+    background:
+      radial-gradient(ellipse at top, hsl(var(--accent) / 0.08), transparent 55%),
+      radial-gradient(ellipse at bottom right, hsl(var(--primary) / 0.06), transparent 60%);
+  }
+  .text-shadow-soft {
+    text-shadow: 0 1px 0 hsl(var(--background)), 0 0 24px hsl(var(--accent) / 0.18);
+  }
+  .ring-bloom {
+    box-shadow:
+      inset 0 0 0 1px hsl(var(--border)),
+      0 1px 0 hsl(var(--card-foreground) / 0.04),
+      0 24px 60px -32px hsl(var(--accent) / 0.35);
+  }
+  .glow-primary {
+    box-shadow:
+      inset 0 1px 0 hsl(var(--accent) / 0.4),
+      0 8px 24px -12px hsl(var(--primary) / 0.6);
+  }
+  .focus-ring-moss:focus-visible {
+    outline: none;
+    box-shadow:
+      0 0 0 1px hsl(var(--background)),
+      0 0 0 3px hsl(var(--accent) / 0.55);
+  }
+}
+
+@keyframes drift-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes leaf-sway {
+  0%, 100% { transform: rotate(-2deg) translateY(0); }
+  50%      { transform: rotate(2deg) translateY(-2px); }
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50%      { opacity: 1;   transform: scale(1.15); }
 }
 
 @layer base {
   .theme {
-    --font-heading: var(--font-sans);
-    --font-sans: var(--font-sans);
+    --font-heading: var(--font-display);
+    --font-sans: var(--font-geist-sans);
   }
   .dark {
-    --background: 215 28% 7%;          /* #0d1117 */
-    --foreground: 210 20% 98%;
-    --card: 215 28% 9%;
-    --card-foreground: 210 20% 98%;
-    --popover: 215 28% 9%;
-    --popover-foreground: 210 20% 98%;
-    --primary: 142 71% 45%;            /* #16a34a */
-    --primary-foreground: 210 20% 98%;
-    --secondary: 215 14% 14%;
-    --secondary-foreground: 210 20% 98%;
-    --muted: 215 14% 14%;
-    --muted-foreground: 215 14% 65%;
-    --accent: 142 76% 65%;             /* #4ade80 */
-    --accent-foreground: 215 28% 7%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 215 14% 18%;
-    --input: 215 14% 18%;
-    --ring: 142 71% 45%;
-    --radius: 1rem;
+    /* ink + moss + bone palette */
+    --background: 140 18% 5%;          /* #0a0f0a */
+    --foreground: 44 38% 92%;          /* bone */
+    --card: 140 14% 8%;
+    --card-foreground: 44 38% 92%;
+    --popover: 140 14% 8%;
+    --popover-foreground: 44 38% 92%;
+    --primary: 132 48% 48%;            /* moss/leaf */
+    --primary-foreground: 140 22% 6%;
+    --secondary: 140 10% 12%;
+    --secondary-foreground: 44 30% 88%;
+    --muted: 140 10% 12%;
+    --muted-foreground: 100 8% 60%;    /* mossy gray */
+    --accent: 78 65% 62%;              /* highlighter chartreuse */
+    --accent-foreground: 140 22% 6%;
+    --destructive: 14 80% 56%;         /* terracotta */
+    --destructive-foreground: 44 38% 95%;
+    --warning: 38 90% 60%;             /* amber for chips */
+    --border: 140 10% 16%;
+    --input: 140 10% 14%;
+    --ring: 78 65% 62%;
+    --radius: 0.875rem;
+
+    /* extended brand */
+    --bone: 44 38% 92%;
+    --bone-dim: 44 22% 78%;
+    --ink: 140 18% 5%;
+    --moss-deep: 145 30% 16%;
   }
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;
+    background-image:
+      linear-gradient(180deg, hsl(var(--background)) 0%, hsl(var(--background)) 60%, hsl(var(--moss-deep) / 0.4) 100%);
+    font-feature-settings: "ss01", "cv02", "cv11";
   }
   html {
-    @apply font-sans;
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
+  }
+  ::selection {
+    background: hsl(var(--accent) / 0.4);
+    color: hsl(var(--bone));
   }
 }

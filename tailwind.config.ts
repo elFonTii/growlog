@@ -49,6 +49,16 @@ const config: Config = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      fontFamily: {
+        sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "ui-serif", "Georgia", "serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
+      },
+      animation: {
+        "drift-in": "drift-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both",
+        "leaf-sway": "leaf-sway 6s ease-in-out infinite",
+        "pulse-dot": "pulse-dot 2.4s ease-in-out infinite",
+      },
     },
   },
   plugins: [],
