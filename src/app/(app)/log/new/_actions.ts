@@ -22,8 +22,16 @@ export async function saveQuickLog(
 
   const today = new Date().toISOString().slice(0, 10)
 
-  // Upsert daily log — update irrigation fields on conflict
-  const { error: upsertErr } = await supabase
+  // Validate storage path prefix to prevent cross-tenant writes
+  if (imagePath) {
+    const expectedPrefix = `${userId}/${plantId}/${today}/`
+    if (!imagePath.startsWith(expectedPrefix)) {
+      return { ok: false, error: "Ruta inválida" }
+    }
+  }
+
+  // Upsert and return the row id in one round-trip (eliminates race condition)
+  const { data: logRow, error: upsertErr } = await supabase
     .from("daily_logs")
     .upsert(
       {
@@ -36,19 +44,11 @@ export async function saveQuickLog(
       },
       { onConflict: "plant_id,log_date", ignoreDuplicates: false },
     )
-  if (upsertErr) return { ok: false, error: upsertErr.message }
+    .select("id")
+    .single()
+  if (upsertErr || !logRow) return { ok: false, error: upsertErr?.message ?? "Error al guardar el registro" }
 
   if (imagePath) {
-    const { data: logRow, error: logErr } = await supabase
-      .from("daily_logs")
-      .select("id")
-      .eq("plant_id", plantId)
-      .eq("log_date", today)
-      .single()
-    if (logErr || !logRow) {
-      return { ok: false, error: "No se pudo vincular la foto al registro" }
-    }
-
     const { error: imgErr } = await supabase.from("log_images").insert({
       log_id: logRow.id,
       plant_id: plantId,
@@ -56,7 +56,11 @@ export async function saveQuickLog(
       storage_path: imagePath,
       caption: caption?.trim() || null,
     })
-    if (imgErr) return { ok: false, error: imgErr.message }
+    if (imgErr) {
+      // Best-effort cleanup of the orphaned storage object
+      await supabase.storage.from("grow-images").remove([imagePath])
+      return { ok: false, error: imgErr.message }
+    }
   }
 
   revalidatePath("/dashboard")

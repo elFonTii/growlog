@@ -36,10 +36,10 @@ export function LogQuickForm({ plantId, userId }: Props) {
 
     try {
       let imagePath: string | undefined
+      const today = new Date().toISOString().slice(0, 10)
 
       if (file) {
         const compressed = await compressToWebP(file)
-        const today = new Date().toISOString().slice(0, 10)
         const path = `${userId}/${plantId}/${today}/${Date.now()}.webp`
         const supabase = createClient()
         const { error: upErr } = await supabase.storage

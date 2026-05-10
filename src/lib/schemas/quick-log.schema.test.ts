@@ -51,4 +51,12 @@ describe("quickLogSchema", () => {
     })
     expect(result.success).toBe(false)
   })
+
+  it("rejects empty string imagePath", () => {
+    const result = quickLogSchema.safeParse({
+      plantId: PLANT_ID,
+      imagePath: "",
+    })
+    expect(result.success).toBe(false)
+  })
 })
