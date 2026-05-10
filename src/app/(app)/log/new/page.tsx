@@ -20,6 +20,7 @@ export default async function RegistrarPage({
     .from("plants")
     .select("id, name, genetic, growth_phase")
     .eq("is_active", true)
+    .eq("user_id", userId)
     .order("created_at", { ascending: false })
 
   if (!plants || plants.length === 0) notFound()
