@@ -49,8 +49,9 @@ function NavItem({
     <li>
       <Link
         href={href}
+        aria-current={active ? "page" : undefined}
         className={[
-          "group/nav relative flex flex-col items-center justify-center gap-1 h-16 w-full",
+          "relative flex flex-col items-center justify-center gap-1 h-16 w-full",
           active ? "text-accent" : "text-muted-foreground hover:text-accent",
           "transition-colors",
         ].join(" ")}
