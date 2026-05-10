@@ -53,4 +53,17 @@ describe("GalleryCalendar", () => {
       scroll: false,
     })
   })
+
+  it("routes to /gallery?date= when no plantId", () => {
+    render(
+      <GalleryCalendar
+        selectedDate="2026-05-09"
+        datesWithImages={new Set()}
+      />,
+    )
+    fireEvent.click(screen.getByRole("button", { name: /3 de mayo/i }))
+    expect(pushMock).toHaveBeenCalledWith("/gallery?date=2026-05-03", {
+      scroll: false,
+    })
+  })
 })

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 type Props = {
-  plantId: string
+  plantId?: string
   selectedDate: string // YYYY-MM-DD
   datesWithImages: Set<string>
 }
@@ -58,7 +58,10 @@ export function GalleryCalendar({ plantId, selectedDate, datesWithImages }: Prop
   function pick(day: number) {
     const d = iso(viewYear, viewMonth, day)
     if (d > todayIso) return
-    router.push(`/plants/${plantId}/gallery?date=${d}`, { scroll: false })
+    const href = plantId
+      ? `/plants/${plantId}/gallery?date=${d}`
+      : `/gallery?date=${d}`
+    router.push(href, { scroll: false })
   }
 
   return (
