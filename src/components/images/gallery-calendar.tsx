@@ -58,7 +58,8 @@ export function GalleryCalendar({ plantId, selectedDate, datesWithImages }: Prop
   function pick(day: number) {
     const d = iso(viewYear, viewMonth, day)
     if (d > todayIso) return
-    const href = plantId
+    // undefined = global gallery (/gallery), string = per-plant gallery
+    const href = plantId != null
       ? `/plants/${plantId}/gallery?date=${d}`
       : `/gallery?date=${d}`
     router.push(href, { scroll: false })
