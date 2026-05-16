@@ -2,6 +2,12 @@ import { test, expect, type Page } from "@playwright/test"
 import path from "node:path"
 import fs from "node:fs"
 import os from "node:os"
+import crypto from "node:crypto"
+import { createClient } from "@supabase/supabase-js"
+import { hashPin } from "../../src/lib/auth/pin"
+
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
 const PNG_BYTES = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=",
@@ -14,14 +20,47 @@ function tmpPng(name: string): string {
   return p
 }
 
-async function registerFreshUser(page: Page): Promise<void> {
-  const email = `e2e-img-${Date.now()}-${Math.floor(Math.random() * 1000)}@example.test`
-  const password = "test-password-123!"
-  await page.goto("/register")
-  await page.getByLabel("Email").fill(email)
-  await page.getByLabel("Contraseña", { exact: true }).fill(password)
-  await page.getByLabel("Confirmar contraseña").fill(password)
-  await page.getByRole("button", { name: /crear cuenta/i }).click()
+async function makeProfileAndLogin(page: Page): Promise<void> {
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+
+  const stamp = `${Date.now()}-${Math.floor(Math.random() * 1000)}`
+  const displayName = `E2E-${stamp}`
+  const email = `e2e-${stamp}@example.test`
+  const supabasePassword = crypto.randomBytes(24).toString("hex")
+  const pin = "1234"
+
+  const { data: created, error: createErr } = await admin.auth.admin.createUser({
+    email,
+    password: supabasePassword,
+    email_confirm: true,
+  })
+  if (createErr) throw createErr
+  const userId = created.user!.id
+
+  const pinHash = await hashPin(pin)
+
+  const { error: profileErr } = await admin.from("profiles").insert({
+    id: userId,
+    display_name: displayName,
+    avatar_color: "sage",
+    pin_hash: pinHash,
+    pin_set_at: new Date().toISOString(),
+    sort_order: 999,
+  })
+  if (profileErr) throw profileErr
+
+  const { error: secretErr } = await admin.from("profile_secrets").insert({
+    profile_id: userId,
+    supabase_email: email,
+    supabase_password: supabasePassword,
+  })
+  if (secretErr) throw secretErr
+
+  await page.goto("/login")
+  await page.getByRole("button", { name: new RegExp(displayName) }).click()
+  await page.getByLabel("PIN").fill(pin)
   await page.waitForURL("**/dashboard")
 }
 
@@ -36,7 +75,7 @@ async function createPlant(page: Page, name: string) {
 }
 
 test("upload + gallery + dashboard reflects today image", async ({ page }) => {
-  await registerFreshUser(page)
+  await makeProfileAndLogin(page)
   await createPlant(page, "Foto-Hoy")
 
   await page.getByRole("link", { name: /^foto$/i }).click()
@@ -55,7 +94,7 @@ test("upload + gallery + dashboard reflects today image", async ({ page }) => {
 })
 
 test("backdated upload appears under that date", async ({ page }) => {
-  await registerFreshUser(page)
+  await makeProfileAndLogin(page)
   await createPlant(page, "Backdate")
 
   const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)
@@ -73,7 +112,7 @@ test("backdated upload appears under that date", async ({ page }) => {
 })
 
 test("delete an image removes it and resurfaces the warning", async ({ page }) => {
-  await registerFreshUser(page)
+  await makeProfileAndLogin(page)
   await createPlant(page, "Delete-Me")
 
   await page.getByRole("link", { name: /^foto$/i }).click()
@@ -92,7 +131,7 @@ test("delete an image removes it and resurfaces the warning", async ({ page }) =
 })
 
 test("no upload shows missing-today warning on dashboard", async ({ page }) => {
-  await registerFreshUser(page)
+  await makeProfileAndLogin(page)
   await createPlant(page, "No-Photo")
 
   await page.goto("/dashboard")

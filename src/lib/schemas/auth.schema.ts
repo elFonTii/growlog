@@ -1,19 +1,19 @@
 import { z } from "zod"
 
-export const loginSchema = z.object({
-  email: z.string().email("Email inválido"),
-  password: z.string().min(8, "Mínimo 8 caracteres"),
-})
-export type LoginInput = z.infer<typeof loginSchema>
+export const pinSchema = z
+  .string()
+  .regex(/^\d{4}$/, "El PIN debe ser de 4 dígitos")
 
-export const registerSchema = z
+export type PinInput = z.infer<typeof pinSchema>
+
+export const setupPinSchema = z
   .object({
-    email: z.string().email("Email inválido"),
-    password: z.string().min(8, "Mínimo 8 caracteres"),
-    confirmPassword: z.string().min(8),
+    pin: pinSchema,
+    confirmPin: pinSchema,
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Las contraseñas no coinciden",
-    path: ["confirmPassword"],
+  .refine((data) => data.pin === data.confirmPin, {
+    message: "Los PINs no coinciden",
+    path: ["confirmPin"],
   })
-export type RegisterInput = z.infer<typeof registerSchema>
+
+export type SetupPinInput = z.infer<typeof setupPinSchema>
