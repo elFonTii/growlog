@@ -38,7 +38,7 @@ export default function LoginPage() {
         <p className="label-cap text-accent">— Acceso · Specimen Diary</p>
         <h2 className="font-display text-5xl tracking-tight">
           <span className="italic font-light">Volvé</span>{" "}
-          <span className="font-medium">al cuarto.</span>
+          <span className="font-medium">a ingresar.</span>
         </h2>
         <p className="text-sm text-muted-foreground max-w-xs">
           Las plantas no esperan. Dejaste un registro a la mitad —

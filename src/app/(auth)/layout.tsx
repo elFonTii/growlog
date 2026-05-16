@@ -20,13 +20,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
           {/* hero typography */}
           <div className="flex-1 flex flex-col justify-center -mt-6">
-            <p className="label-cap text-accent/90 mb-6">Cannabis sativa L. — Specimen Diary</p>
+            <p className="label-cap text-accent/90 mb-6">Cannabis L. — Specimen Diary</p>
             <h1 className="font-display text-[clamp(3.5rem,8vw,6.5rem)] leading-[0.9] tracking-tight">
               <span className="block italic font-light">Grow</span>
               <span className="block font-medium -mt-2">Log<span className="text-accent">.</span></span>
             </h1>
             <p className="mt-8 max-w-md text-base text-foreground/80 leading-relaxed">
-              Un cuaderno para tu cuarto de cultivo. Riegos, fenotipos, fases y fotos —
+              Registro para el cuarto de cultivo. Riegos, fenotipos, fases, fotos —
               prensados como un herbario digital, día por día.
             </p>
 
@@ -51,12 +51,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           {/* specimen footer */}
           <footer className="flex items-end justify-between text-foreground/60 mt-auto pt-12">
             <div className="space-y-1">
-              <div className="label-cap-sm">collected by</div>
-              <div className="font-display italic text-lg">— el cultivador</div>
+              <div className="label-cap-sm">Registro para</div>
+              <div className="font-display italic text-lg">— Eli, Javi, Fonti</div>
             </div>
             <div className="text-right space-y-1">
-              <div className="label-cap-sm">edition</div>
-              <div className="font-mono text-xs">v.1.0 · MMXXVI</div>
+              <div className="label-cap-sm">RELEASE</div>
+              <div className="font-mono text-xs">v.1.2.1 · 05.02.26</div>
             </div>
           </footer>
         </div>
